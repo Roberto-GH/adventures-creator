@@ -1,0 +1,145 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+---
+
+<Layout title="Adventures Creator">
+  <Header />
+  <main class="flex-1 max-w-7xl mx-auto w-full px-6 py-10">
+    <!-- Hero / Upload Section -->
+    <section id="upload-section" class="mb-16">
+      <div class="grid lg:grid-cols-2 gap-10 items-center">
+        <div class="space-y-6">
+          <span class="anime-badge text-white">Centro de Misión</span>
+          <h1 class="text-5xl md:text-6xl font-black leading-none tracking-tight text-white">
+            Inmortaliza Tu <br /><span class="text-primary glow-text">Leyenda Viajera</span>
+          </h1>
+          <p class="prose prose-invert prose-lg max-w-lg">
+            ¡Convierte tus fotos de vacaciones en arte estilo anime! Sube tus archivos y deja que nuestros artistas IA les den vida.
+          </p>
+        </div>
+        <!-- Dropzone -->
+        <div id="dropzone" class="anime-card p-12 flex flex-col items-center justify-center text-center space-y-4">
+          <div id="upload-status-icon" class="bg-primary/20 text-primary p-6 rounded-full border border-primary/40 mb-4 transition-all">
+            <span class="material-symbols-outlined text-5xl">cloud_upload</span>
+          </div>
+          <h3 id="upload-status-title" class="text-2xl font-bold text-white">Sube Tu Aventura</h3>
+          <p id="upload-status-msg" class="text-sm text-slate-400">JPEG, PNG o RAW • Máx 50MB</p>
+          <input type="file" id="file-input" class="hidden" accept="image/*" multiple />
+          <button id="upload-btn" class="glow-btn text-white font-bold px-10 py-4 text-lg cursor-pointer">
+            Seleccionar Archivos
+          </button>
+          <p class="text-xs text-slate-500 pt-2">...o arrastra y suelta aquí</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Past Expeditions -->
+    <section>
+      <div class="flex items-center justify-between mb-10 border-b border-primary/20 pb-4">
+        <h2 class="text-3xl font-bold text-white">Expediciones Pasadas</h2>
+      </div>
+      <div id="adventures-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div class="group cursor-pointer" id="new-volume-card">
+          <div class="anime-border-glow aspect-[4/5] flex flex-col items-center justify-center p-10 text-center hover:border-primary/60 transition-all">
+            <span class="material-symbols-outlined text-5xl text-primary mb-4">add_circle</span>
+            <p class="text-lg font-bold text-white">Nuevo Volumen</p>
+            <p class="text-sm text-slate-400">¡Tu próxima aventura te espera!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Layout>
+
+<script>
+  import { API_BASE, resolveImageUrl } from "../lib/api";
+
+  document.addEventListener("astro:page-load", () => {
+    const uploadBtn = document.getElementById("upload-btn");
+    if (!uploadBtn) return;
+
+    const fileInput = document.getElementById("file-input") as HTMLInputElement;
+    const statusIcon = document.getElementById("upload-status-icon")!;
+    const statusTitle = document.getElementById("upload-status-title")!;
+    const statusMsg = document.getElementById("upload-status-msg")!;
+    const dropZone = document.getElementById("dropzone")!;
+    const grid = document.getElementById("adventures-grid")!;
+
+    uploadBtn.addEventListener("click", () => fileInput.click());
+    document.getElementById("new-volume-card")?.addEventListener("click", () => fileInput.click());
+
+    ["dragenter", "dragover"].forEach((evt) =>
+      dropZone.addEventListener(evt, (e) => { e.preventDefault(); dropZone.style.borderColor = "rgba(232,121,249,0.7)"; })
+    );
+    ["dragleave", "drop"].forEach((evt) =>
+      dropZone.addEventListener(evt, (e) => { e.preventDefault(); dropZone.style.borderColor = ""; })
+    );
+    dropZone.addEventListener("drop", (e) => handleFiles((e as DragEvent).dataTransfer!.files));
+    fileInput.addEventListener("change", () => handleFiles(fileInput.files!));
+
+    async function handleFiles(files: FileList) {
+      if (!files.length) return;
+      uploadBtn.setAttribute("disabled", "true");
+      uploadBtn.classList.add("opacity-50");
+      statusTitle.innerText = "Procesando...";
+      statusMsg.innerText = "¡Nuestros artistas IA están creando tus paneles anime!";
+      statusIcon.classList.add("animate-pulse");
+
+      const formData = new FormData();
+      for (const file of files) formData.append("files", file);
+
+      try {
+        const res = await fetch(`${API_BASE}/adventures`, { method: "POST", body: formData });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        statusTitle.innerText = "¡Éxito!";
+        statusMsg.innerText = `${data.pictures?.length || 0} paneles generados. Redirigiendo...`;
+        statusIcon.classList.remove("animate-pulse");
+        statusIcon.innerHTML = `<span class="material-symbols-outlined text-5xl">check_circle</span>`;
+        statusIcon.classList.replace("bg-primary/20", "bg-green-500/20");
+        statusIcon.classList.replace("border-primary/40", "border-green-500/40");
+        setTimeout(() => (window.location.href = `/adventures/${data.adventureId}`), 2000);
+      } catch (err: any) {
+        statusTitle.innerText = "Algo salió mal";
+        statusMsg.innerText = `Error: ${err.message}`;
+        statusIcon.classList.remove("animate-pulse");
+        statusIcon.innerHTML = `<span class="material-symbols-outlined text-5xl">error</span>`;
+        statusIcon.classList.replace("bg-primary/20", "bg-red-500/20");
+        statusIcon.classList.replace("border-primary/40", "border-red-500/40");
+        uploadBtn.removeAttribute("disabled");
+        uploadBtn.classList.remove("opacity-50");
+      }
+    }
+
+    async function loadAdventures() {
+      try {
+        const res = await fetch(`${API_BASE}/adventures`);
+        if (!res.ok) return;
+        const adventures = await res.json();
+        const placeholder = document.getElementById("new-volume-card")!;
+        for (const adv of adventures) {
+          const firstImg = resolveImageUrl(adv.pictures?.[0]?.imageUrl || "");
+          const card = document.createElement("a");
+          card.href = `/adventures/${adv.adventureId}`;
+          card.className = "group cursor-pointer";
+          card.innerHTML = `
+            <div class="anime-card overflow-hidden">
+              <div class="aspect-[4/5] relative overflow-hidden">
+                <img style="view-transition-name: adventure-${adv.adventureId}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500" src="${firstImg}" />
+                <div class="absolute top-4 left-4"><span class="anime-badge text-white">Completado</span></div>
+              </div>
+              <div class="p-4 border-t border-primary/10">
+                <p class="text-primary font-bold text-lg truncate">${adv.title || adv.adventureId}</p>
+              </div>
+            </div>`;
+          grid.insertBefore(card, placeholder);
+        }
+        grid.appendChild(placeholder);
+      } catch {}
+    }
+    loadAdventures();
+  });
+</script>

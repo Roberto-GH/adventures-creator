@@ -1,0 +1,35 @@
+
+<div class="flex items-center gap-2">
+  <button data-set-theme="sakura" title="Sakura" class="theme-dot w-5 h-5 rounded-full bg-[#FF6B9D] border-2 border-transparent hover:scale-125 transition-transform cursor-pointer"></button>
+  <button data-set-theme="naruto" title="Naruto" class="theme-dot w-5 h-5 rounded-full bg-[#FF7043] border-2 border-transparent hover:scale-125 transition-transform cursor-pointer"></button>
+  <button data-set-theme="zoro" title="Zoro" class="theme-dot w-5 h-5 rounded-full bg-[#66BB6A] border-2 border-transparent hover:scale-125 transition-transform cursor-pointer"></button>
+  <button data-set-theme="gojo" title="Gojo" class="theme-dot w-5 h-5 rounded-full bg-[#00D4FF] border-2 border-transparent hover:scale-125 transition-transform cursor-pointer"></button>
+  <button data-set-theme="shinji" title="Shinji" class="theme-dot w-5 h-5 rounded-full bg-[#B388FF] border-2 border-transparent hover:scale-125 transition-transform cursor-pointer"></button>
+</div>
+
+<script>
+  function initTheme() {
+    const saved = localStorage.getItem("theme") || "zoro";
+    document.documentElement.setAttribute("data-theme", saved);
+    updateDots(saved);
+
+    document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const theme = (btn as HTMLElement).dataset.setTheme!;
+        document.documentElement.setAttribute("data-theme", theme);
+        localStorage.setItem("theme", theme);
+        updateDots(theme);
+      });
+    });
+  }
+
+  function updateDots(active: string) {
+    document.querySelectorAll(".theme-dot").forEach((dot) => {
+      const isActive = (dot as HTMLElement).dataset.setTheme === active;
+      dot.classList.toggle("border-white", isActive);
+      dot.classList.toggle("scale-110", isActive);
+    });
+  }
+
+  document.addEventListener("astro:page-load", initTheme);
+</script>

@@ -1,0 +1,13 @@
+---
+import ThemeSelector from "./ThemeSelector.astro";
+---
+
+<header class="flex items-center justify-between px-10 py-4 sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-primary/20">
+  <a href="/" class="flex items-center gap-3 hover:opacity-80 transition-opacity">
+    <div class="bg-primary/20 p-2 rounded-xl border border-primary/40">
+      <span class="material-symbols-outlined text-primary text-3xl">auto_stories</span>
+    </div>
+    <h2 class="text-2xl font-black tracking-tight text-white">Adventures <span class="text-primary glow-text">Creator</span></h2>
+  </a>
+  <ThemeSelector />
+</header>

@@ -1,0 +1,121 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import Header from "../../components/Header.astro";
+import Footer from "../../components/Footer.astro";
+
+export const prerender = false;
+---
+
+<Layout title="Adventure Detail">
+  <Header />
+  <main class="flex-1 max-w-[1200px] mx-auto w-full px-4 py-8">
+    <!-- Back button -->
+    <a href="/" class="inline-flex items-center gap-1 text-slate-400 hover:text-primary transition-colors mb-6">
+      <span class="material-symbols-outlined text-xl">arrow_back</span>
+      <span class="text-sm font-bold">Volver</span>
+    </a>
+    <!-- Title -->
+    <div class="flex justify-center mb-12">
+      <div class="anime-card px-8 py-4 relative">
+        <span class="anime-badge text-white absolute -top-3 -left-3">¡Nuevo!</span>
+        <h1 id="trip-title" class="text-3xl md:text-5xl font-black text-white glow-text">Cargando...</h1>
+      </div>
+    </div>
+
+    <!-- Grid -->
+    <div id="comic-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+  </main>
+  <Footer />
+
+  <!-- Lightbox -->
+  <div id="lightbox" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/90 backdrop-blur-sm p-4 md:p-8 cursor-pointer" onclick="closeLightbox()">
+    <button class="absolute top-4 right-4 text-white hover:text-primary transition-colors z-10" onclick="closeLightbox()">
+      <span class="material-symbols-outlined text-4xl">close</span>
+    </button>
+    <div class="flex flex-col items-center gap-4 max-w-5xl max-h-[90vh] w-full cursor-auto overflow-y-auto" onclick="event.stopPropagation()">
+      <img id="lightbox-img" src="" class="max-w-full max-h-[60vh] object-contain rounded-2xl shadow-2xl border border-primary/30" />
+      <div id="lightbox-poi" class="anime-card p-5 w-full max-h-[25vh] overflow-y-auto">
+        <div class="flex items-center gap-2 mb-3 border-b border-primary/20 pb-2">
+          <span class="material-symbols-outlined text-accent text-xl">explore_nearby</span>
+          <h3 id="lightbox-poi-title" class="text-xl font-bold text-white">Cercano</h3>
+        </div>
+        <div id="lightbox-poi-content" class="prose prose-invert prose-sm max-w-none"></div>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" is:inline></script>
+<script>
+  import { API_BASE, resolveImageUrl } from "../../lib/api";
+
+  document.addEventListener("astro:page-load", () => {
+    const grid = document.getElementById("comic-grid");
+    if (!grid) return;
+
+    const titleEl = document.getElementById("trip-title")!;
+    const adventureId = window.location.pathname.split("/").pop();
+
+    async function load() {
+      try {
+        const res = await fetch(`${API_BASE}/adventures/${adventureId}`);
+        if (!res.ok) throw new Error("Not found");
+        const data = await res.json();
+        titleEl.textContent = data.title || data.adventureId;
+
+        if (!data.pictures?.length) {
+          grid.innerHTML = `<div class="col-span-full text-center py-10"><p class="text-xl text-slate-300">No se encontraron paneles.</p></div>`;
+          return;
+        }
+
+        grid.innerHTML = data.pictures.map((pic: any, i: number) => `
+          <div class="anime-card overflow-hidden flex flex-col" data-poi="${encodeURIComponent(pic.pointsOfInterest || '')}" data-location="${pic.location || ''}">
+            <div class="aspect-[4/5] relative overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+              <img style="${i === 0 ? `view-transition-name: adventure-${adventureId}` : ''}" class="w-full h-full object-cover opacity-90 hover:opacity-100 hover:scale-105 transition-all duration-500" src="${resolveImageUrl(pic.imageUrl)}" alt="${pic.location || ''}" />
+              <div class="absolute top-3 left-3">
+                <span class="anime-badge text-white flex items-center gap-1">
+                  <span class="material-symbols-outlined text-xs">location_on</span> ${pic.location || ''}
+                </span>
+              </div>
+              <div class="absolute inset-0 bg-primary/0 hover:bg-primary/10 transition-colors flex items-center justify-center opacity-0 hover:opacity-100">
+                <span class="material-symbols-outlined text-white text-5xl drop-shadow-lg">zoom_in</span>
+              </div>
+            </div>
+            <div class="p-4 flex-1 border-t border-primary/10">
+              <h3 class="text-base font-bold text-white mb-1">${pic.location || ''}</h3>
+              <p class="prose prose-invert prose-sm max-w-none">${pic.description || ''}</p>
+            </div>
+          </div>
+        `).join("");
+      } catch {
+        grid.innerHTML = `<div class="col-span-full text-center py-10"><p class="text-xl text-slate-300">Aventura no encontrada.</p></div>`;
+      }
+    }
+    load();
+
+    (window as any).openLightbox = function (el: HTMLElement) {
+      const card = el.closest("[data-poi]") as HTMLElement;
+      const imgSrc = el.querySelector("img")!.src;
+      const poi = decodeURIComponent(card.dataset.poi || "");
+      const location = card.dataset.location || "Nearby";
+
+      document.getElementById("lightbox-img")!.setAttribute("src", imgSrc);
+      document.getElementById("lightbox-poi-title")!.textContent = location;
+      document.getElementById("lightbox-poi-content")!.innerHTML = (window as any).marked?.parse(poi || "No se encontraron puntos de interés.") || poi;
+
+      const lb = document.getElementById("lightbox")!;
+      lb.classList.remove("hidden");
+      lb.classList.add("flex");
+      document.body.style.overflow = "hidden";
+    };
+
+    (window as any).closeLightbox = function () {
+      const lb = document.getElementById("lightbox")!;
+      lb.classList.add("hidden");
+      lb.classList.remove("flex");
+      document.body.style.overflow = "";
+    };
+
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") (window as any).closeLightbox(); });
+  });
+</script>

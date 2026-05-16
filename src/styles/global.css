@@ -1,0 +1,103 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme {
+  --color-primary: var(--theme-primary);
+  --color-primary-dark: var(--theme-primary-dark);
+  --color-accent: var(--theme-accent);
+  --color-surface: var(--theme-surface);
+  --color-background: var(--theme-bg);
+  --font-family-display: "Plus Jakarta Sans", sans-serif;
+}
+
+/* Sakura - Rosa sakura */
+[data-theme="sakura"] {
+  --theme-primary: #FF6B9D;
+  --theme-primary-dark: #E91E63;
+  --theme-accent: #80DEEA;
+  --theme-surface: #1a0a1a;
+  --theme-bg: #120818;
+}
+
+/* Naruto - Naranja atardecer */
+[data-theme="naruto"] {
+  --theme-primary: #FF7043;
+  --theme-primary-dark: #E64A19;
+  --theme-accent: #FFD54F;
+  --theme-surface: #1a1008;
+  --theme-bg: #120c04;
+}
+
+/* Zoro - Verde matcha (default) */
+[data-theme="zoro"] {
+  --theme-primary: #66BB6A;
+  --theme-primary-dark: #2E7D32;
+  --theme-accent: #A5D6A7;
+  --theme-surface: #0a1a0c;
+  --theme-bg: #060f08;
+}
+
+/* Gojo - Azul cielo */
+[data-theme="gojo"] {
+  --theme-primary: #00D4FF;
+  --theme-primary-dark: #0097A7;
+  --theme-accent: #B388FF;
+  --theme-surface: #0a0f1a;
+  --theme-bg: #040a14;
+}
+
+/* Shinji - Violeta neón */
+[data-theme="shinji"] {
+  --theme-primary: #B388FF;
+  --theme-primary-dark: #7C4DFF;
+  --theme-accent: #FF80AB;
+  --theme-surface: #0f0a1a;
+  --theme-bg: #08041a;
+}
+
+body {
+  background: linear-gradient(135deg, var(--theme-bg) 0%, var(--theme-surface) 100%);
+}
+
+.anime-card {
+  background: rgba(30, 27, 75, 0.6);
+  border: 1px solid color-mix(in srgb, var(--theme-primary) 30%, transparent);
+  border-radius: 1rem;
+  backdrop-filter: blur(8px);
+  transition: all 0.3s ease;
+}
+
+.anime-card:hover {
+  border-color: color-mix(in srgb, var(--theme-primary) 70%, transparent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--theme-primary) 20%, transparent);
+}
+
+.glow-text {
+  text-shadow: 0 0 10px color-mix(in srgb, var(--theme-primary) 50%, transparent);
+}
+
+.glow-btn {
+  background: linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-primary-dark) 100%);
+  border-radius: 9999px;
+  box-shadow: 0 0 15px color-mix(in srgb, var(--theme-primary) 40%, transparent);
+  transition: all 0.3s ease;
+}
+
+.glow-btn:hover {
+  box-shadow: 0 0 25px color-mix(in srgb, var(--theme-primary) 60%, transparent);
+  transform: scale(1.05);
+}
+
+.anime-badge {
+  background: linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-primary-dark) 100%);
+  border-radius: 9999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.anime-border-glow {
+  border: 1px solid color-mix(in srgb, var(--theme-accent) 40%, transparent);
+  border-radius: 1rem;
+}
